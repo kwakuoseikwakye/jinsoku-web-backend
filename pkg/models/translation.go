@@ -8,11 +8,42 @@ import (
 
 // TranslationRequest represents a translation request
 type TranslationRequest struct {
+	UserID         uuid.UUID  `json:"-"`
 	Text           string     `json:"text" binding:"required"`
 	SourceLanguage string     `json:"source_language" binding:"required"`
 	TargetLanguage string     `json:"target_language" binding:"required"`
-	UserID         uuid.UUID  `json:"user_id"`
 	CallSessionID  *uuid.UUID `json:"call_session_id,omitempty"`
+}
+
+// TranslationResult represents a translation result
+type TranslationResult struct {
+	ID              uuid.UUID `json:"id"`
+	OriginalText    string    `json:"original_text"`
+	TranslatedText  string    `json:"translated_text"`
+	SourceLanguage  string    `json:"source_language"`
+	TargetLanguage  string    `json:"target_language"`
+	Confidence      float64   `json:"confidence"`
+	TranslationTime time.Time `json:"translation_time"`
+}
+
+// AudioTranslationRequest represents a request to translate audio
+type AudioTranslationRequest struct {
+	UserID         uuid.UUID  `json:"-"`
+	AudioData      []byte     `json:"audio_data" binding:"required"`
+	SourceLanguage string     `json:"source_language" binding:"required"`
+	TargetLanguage string     `json:"target_language" binding:"required"`
+	CallSessionID  *uuid.UUID `json:"call_session_id,omitempty"`
+}
+
+// AudioTranslationResult represents an audio translation result
+type AudioTranslationResult struct {
+	ID              uuid.UUID `json:"id"`
+	OriginalText    string    `json:"original_text"`
+	TranslatedText  string    `json:"translated_text"`
+	SourceLanguage  string    `json:"source_language"`
+	TargetLanguage  string    `json:"target_language"`
+	AudioData       []byte    `json:"audio_data"`
+	TranslationTime time.Time `json:"translation_time"`
 }
 
 // TranslationResponse represents a translation response

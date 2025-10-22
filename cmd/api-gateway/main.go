@@ -18,6 +18,7 @@ import (
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/pubsub"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/feed"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/media"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/translation"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/user"
 )
 
@@ -107,6 +108,19 @@ func main() {
 	mediaService := media.NewService(db, redisClient, natsClient, appLogger)
 	mediaHandler := media.NewHandler(mediaService, appLogger)
 
+	// Initialize translation service
+	translationConfig := &translation.Config{
+		DeepgramAPIKey:     getEnv("DEEPGRAM_API_KEY", ""),
+		DeepgramAPIURL:     getEnv("DEEPGRAM_API_URL", "https://api.deepgram.com"),
+		GoogleAPIKey:       getEnv("GOOGLE_API_KEY", ""),
+		GoogleTranslateURL: getEnv("GOOGLE_TRANSLATE_URL", "https://translation.googleapis.com/language/translate/v2"),
+		ElevenLabsAPIKey:   getEnv("ELEVEN_LABS_API_KEY", ""),
+		ElevenLabsAPIURL:   getEnv("ELEVEN_LABS_API_URL", "https://api.elevenlabs.io"),
+		CacheTTL:           24 * time.Hour,
+	}
+	translationService := translation.NewService(db, redisClient, natsClient, appLogger, translationConfig)
+	translationHandler := translation.NewHandler(translationService, appLogger)
+
 	// Initialize Gin router
 	gin.SetMode(getEnv("GIN_MODE", "debug"))
 	router := gin.New()
@@ -142,6 +156,9 @@ func main() {
 
 		// Media routes
 		mediaHandler.RegisterRoutes(api)
+
+		// Translation routes
+		translationHandler.RegisterRoutes(api)
 
 		// TODO: Add other service routes
 		// etc.
