@@ -17,6 +17,7 @@ import (
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/middleware"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/pubsub"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/feed"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/media"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/user"
 )
 
@@ -102,6 +103,10 @@ func main() {
 	feedService := feed.NewService(db, redisClient, natsClient, appLogger)
 	feedHandler := feed.NewHandler(feedService, appLogger)
 
+	// Initialize media service
+	mediaService := media.NewService(db, redisClient, natsClient, appLogger)
+	mediaHandler := media.NewHandler(mediaService, appLogger)
+
 	// Initialize Gin router
 	gin.SetMode(getEnv("GIN_MODE", "debug"))
 	router := gin.New()
@@ -134,6 +139,9 @@ func main() {
 
 		// Feed routes
 		feedHandler.RegisterRoutes(api)
+
+		// Media routes
+		mediaHandler.RegisterRoutes(api)
 
 		// TODO: Add other service routes
 		// etc.

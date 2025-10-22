@@ -26,10 +26,36 @@ type CallParticipant struct {
 	LeftAt        *time.Time `json:"left_at,omitempty" db:"left_at"`
 }
 
-// CreateCallRequest represents a request to create a call
-type CreateCallRequest struct {
-	ConversationID uuid.UUID `json:"conversation_id" binding:"required"`
-	Type           string    `json:"type" binding:"required,oneof=audio video"`
+// CreateCallSessionRequest represents a request to create a call session
+type CreateCallSessionRequest struct {
+	ConversationID uuid.UUID   `json:"conversation_id" binding:"required"`
+	Type           string      `json:"type" binding:"required,oneof=audio video"`
+	Participants   []uuid.UUID `json:"participants" binding:"required,min=1"`
+}
+
+// WebRTCSignalingRequest represents a WebRTC signaling request
+type WebRTCSignalingRequest struct {
+	CallSessionID uuid.UUID              `json:"call_session_id" binding:"required"`
+	FromUserID    uuid.UUID              `json:"-"`
+	ToUserID      uuid.UUID              `json:"to_user_id" binding:"required"`
+	Type          string                 `json:"type" binding:"required"` // offer, answer, ice-candidate
+	Data          map[string]interface{} `json:"data" binding:"required"`
+}
+
+// GenerateAgoraTokenRequest represents a request to generate an Agora token
+type GenerateAgoraTokenRequest struct {
+	CallSessionID uuid.UUID `json:"call_session_id" binding:"required"`
+	Channel       string    `json:"channel" binding:"required"`
+	UID           string    `json:"-"`
+}
+
+// AgoraTokenResponse represents an Agora token response
+type AgoraTokenResponse struct {
+	Token     string    `json:"token"`
+	Channel   string    `json:"channel"`
+	UID       string    `json:"uid"`
+	ExpiresAt time.Time `json:"expires_at"`
+	AppID     string    `json:"app_id"`
 }
 
 // JoinCallRequest represents a request to join a call
