@@ -1,0 +1,146 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/auth"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/cache"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/database"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/logger"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/middleware"
+)
+
+func main() {
+	// Initialize logger
+	loggerConfig := &logger.Config{
+		Level:  getEnv("LOG_LEVEL", "info"),
+		Format: getEnv("LOG_FORMAT", "json"),
+		Output: getEnv("LOG_OUTPUT", "stdout"),
+	}
+	appLogger := logger.NewLogger(loggerConfig)
+
+	// Initialize database
+	dbConfig := &database.Config{
+		Host:     getEnv("DB_HOST", "localhost"),
+		Port:     getEnv("DB_PORT", "5432"),
+		User:     getEnv("DB_USER", "jinsoku"),
+		Password: getEnv("DB_PASSWORD", "jinsoku-password-123"),
+		Database: getEnv("DB_NAME", "jinsoku"),
+		SSLMode:  getEnv("DB_SSLMODE", "disable"),
+		MaxConns: 20,
+		MinConns: 5,
+	}
+
+	db, err := database.NewPool(dbConfig, appLogger)
+	if err != nil {
+		appLogger.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer db.Close()
+
+	// Initialize Redis
+	redisConfig := &cache.Config{
+		Host:     getEnv("REDIS_HOST", "localhost"),
+		Port:     getEnv("REDIS_PORT", "6379"),
+		Password: getEnv("REDIS_PASSWORD", ""),
+		DB:       0,
+		PoolSize: 10,
+	}
+
+	redisClient, err := cache.NewClient(redisConfig, appLogger)
+	if err != nil {
+		appLogger.Fatalf("Failed to connect to Redis: %v", err)
+	}
+	defer redisClient.Close()
+
+	// Initialize auth service
+	authConfig := &auth.Config{
+		JWTSecret:            getEnv("JWT_SECRET", "your-jwt-secret-change-in-production"),
+		JWTExpiry:            time.Duration(15) * time.Minute,
+		RefreshSecret:        getEnv("REFRESH_SECRET", "your-refresh-secret-change-in-production"),
+		RefreshExpiry:        time.Duration(7) * 24 * time.Hour,
+		GoogleClientID:       getEnv("GOOGLE_CLIENT_ID", ""),
+		GoogleClientSecret:   getEnv("GOOGLE_CLIENT_SECRET", ""),
+		LinkedInClientID:     getEnv("LINKEDIN_CLIENT_ID", ""),
+		LinkedInClientSecret: getEnv("LINKEDIN_CLIENT_SECRET", ""),
+		GitHubClientID:       getEnv("GITHUB_CLIENT_ID", ""),
+		GitHubClientSecret:   getEnv("GITHUB_CLIENT_SECRET", ""),
+	}
+
+	authService := auth.NewService(db, redisClient, appLogger, authConfig)
+	authHandler := auth.NewHandler(authService, appLogger)
+
+	// Initialize Gin router
+	gin.SetMode(getEnv("GIN_MODE", "debug"))
+	router := gin.New()
+
+	// Middleware
+	router.Use(gin.Logger())
+	router.Use(gin.Recovery())
+	router.Use(middleware.CORSMiddleware())
+
+	// Health check
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":    "ok",
+			"timestamp": time.Now().UTC(),
+			"service":   "api-gateway",
+		})
+	})
+
+	// API routes
+	api := router.Group("/api/v1")
+	{
+		// Auth routes
+		authHandler.RegisterRoutes(api)
+
+		// TODO: Add other service routes
+		// userHandler.RegisterRoutes(api)
+		// chatHandler.RegisterRoutes(api)
+		// etc.
+	}
+
+	// Start server
+	port := getEnv("PORT", "8080")
+	server := &http.Server{
+		Addr:    ":" + port,
+		Handler: router,
+	}
+
+	// Graceful shutdown
+	go func() {
+		appLogger.Infof("API Gateway server starting on port %s", port)
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			appLogger.Fatalf("Failed to start server: %v", err)
+		}
+	}()
+
+	// Wait for interrupt signal
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	appLogger.Info("Shutting down server...")
+
+	// Graceful shutdown with timeout
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(ctx); err != nil {
+		appLogger.Errorf("Server forced to shutdown: %v", err)
+	}
+
+	appLogger.Info("Server exited")
+}
+
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
+}
