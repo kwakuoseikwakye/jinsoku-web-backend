@@ -44,9 +44,11 @@ type Message struct {
 
 // CreateConversationRequest represents a request to create a conversation
 type CreateConversationRequest struct {
-	Type    string      `json:"type" binding:"required,oneof=direct group"`
-	Name    *string     `json:"name,omitempty"`
-	UserIDs []uuid.UUID `json:"user_ids" binding:"required,min=1"`
+	Type         string      `json:"type" binding:"required,oneof=direct group"`
+	Name         *string     `json:"name,omitempty"`
+	AvatarURL    *string     `json:"avatar_url,omitempty"`
+	CreatedBy    uuid.UUID   `json:"-"`
+	Participants []uuid.UUID `json:"participants" binding:"required,min=1"`
 }
 
 // AddParticipantRequest represents a request to add a participant
@@ -57,15 +59,25 @@ type AddParticipantRequest struct {
 
 // SendMessageRequest represents a request to send a message
 type SendMessageRequest struct {
-	Content     string                 `json:"content" binding:"required"`
-	MessageType string                 `json:"message_type,omitempty"`
-	Metadata    map[string]interface{} `json:"metadata,omitempty"`
-	ParentID    *uuid.UUID             `json:"parent_id,omitempty"`
+	ConversationID uuid.UUID              `json:"conversation_id" binding:"required"`
+	SenderID       uuid.UUID              `json:"-"`
+	Content        string                 `json:"content" binding:"required"`
+	MessageType    string                 `json:"message_type,omitempty"`
+	Metadata       map[string]interface{} `json:"metadata,omitempty"`
+	ParentID       *uuid.UUID             `json:"parent_id,omitempty"`
 }
 
 // UpdateMessageRequest represents a request to update a message
 type UpdateMessageRequest struct {
 	Content string `json:"content" binding:"required"`
+}
+
+// UploadFileRequest represents a request to upload a file
+type UploadFileRequest struct {
+	UserID      uuid.UUID `json:"-"`
+	FileName    string    `json:"file_name" binding:"required"`
+	FileSize    int64     `json:"file_size" binding:"required,min=1"`
+	ContentType string    `json:"content_type" binding:"required"`
 }
 
 // GetMessagesRequest represents a request to get messages
@@ -130,19 +142,11 @@ type AddReactionRequest struct {
 
 // FileUpload represents a file upload
 type FileUpload struct {
-	ID           uuid.UUID `json:"id" db:"id"`
-	UserID       uuid.UUID `json:"user_id" db:"user_id"`
-	FileName     string    `json:"file_name" db:"file_name"`
-	FileSize     int64     `json:"file_size" db:"file_size"`
-	FileType     string    `json:"file_type" db:"file_type"`
-	FileURL      string    `json:"file_url" db:"file_url"`
-	ThumbnailURL *string   `json:"thumbnail_url,omitempty" db:"thumbnail_url"`
-	CreatedAt    time.Time `json:"created_at" db:"created_at"`
-}
-
-// UploadFileRequest represents a request to upload a file
-type UploadFileRequest struct {
-	FileName string `json:"file_name" binding:"required"`
-	FileType string `json:"file_type" binding:"required"`
-	FileSize int64  `json:"file_size" binding:"required,min=1"`
+	ID          uuid.UUID `json:"id" db:"id"`
+	UserID      uuid.UUID `json:"user_id" db:"user_id"`
+	FileName    string    `json:"file_name" db:"file_name"`
+	FileSize    int64     `json:"file_size" db:"file_size"`
+	ContentType string    `json:"content_type" db:"content_type"`
+	StorageURL  string    `json:"storage_url" db:"storage_url"`
+	UploadedAt  time.Time `json:"uploaded_at" db:"uploaded_at"`
 }

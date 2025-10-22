@@ -57,6 +57,11 @@ func (c *Client) Close() error {
 	return c.Client.Close()
 }
 
+// Delete deletes a key
+func (c *Client) Delete(ctx context.Context, key string) error {
+	return c.Client.Del(ctx, key).Err()
+}
+
 // Set sets a key-value pair with expiration
 func (c *Client) Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
 	return c.Client.Set(ctx, key, value, expiration).Err()

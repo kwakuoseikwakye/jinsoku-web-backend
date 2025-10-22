@@ -10,10 +10,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/auth"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/chat"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/cache"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/database"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/logger"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/middleware"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/pubsub"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/user"
 )
 
 func main() {
@@ -58,6 +61,17 @@ func main() {
 	}
 	defer redisClient.Close()
 
+	// Initialize NATS
+	natsConfig := &pubsub.Config{
+		URL: getEnv("NATS_URL", "nats://localhost:4222"),
+	}
+
+	natsClient, err := pubsub.NewClient(natsConfig, appLogger)
+	if err != nil {
+		appLogger.Fatalf("Failed to connect to NATS: %v", err)
+	}
+	defer natsClient.Close()
+
 	// Initialize auth service
 	authConfig := &auth.Config{
 		JWTSecret:            getEnv("JWT_SECRET", "your-jwt-secret-change-in-production"),
@@ -74,6 +88,14 @@ func main() {
 
 	authService := auth.NewService(db, redisClient, appLogger, authConfig)
 	authHandler := auth.NewHandler(authService, appLogger)
+
+	// Initialize user service
+	userService := user.NewService(db, redisClient, natsClient, appLogger)
+	userHandler := user.NewHandler(userService, appLogger)
+
+	// Initialize chat service
+	chatService := chat.NewService(db, redisClient, natsClient, appLogger)
+	chatHandler := chat.NewHandler(chatService, appLogger)
 
 	// Initialize Gin router
 	gin.SetMode(getEnv("GIN_MODE", "debug"))
@@ -99,9 +121,13 @@ func main() {
 		// Auth routes
 		authHandler.RegisterRoutes(api)
 
+		// User/Profile routes
+		userHandler.RegisterRoutes(api)
+
+		// Chat routes
+		chatHandler.RegisterRoutes(api)
+
 		// TODO: Add other service routes
-		// userHandler.RegisterRoutes(api)
-		// chatHandler.RegisterRoutes(api)
 		// etc.
 	}
 

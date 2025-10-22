@@ -68,6 +68,7 @@ type Connection struct {
 	ConnectedUserID uuid.UUID `json:"connected_user_id" db:"connected_user_id"`
 	Status          string    `json:"status" db:"status"` // pending, accepted, blocked
 	CreatedAt       time.Time `json:"created_at" db:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at" db:"updated_at"`
 }
 
 // CreateUserRequest represents a request to create a user
@@ -75,6 +76,37 @@ type CreateUserRequest struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=8"`
 	Phone    string `json:"phone,omitempty"`
+}
+
+// UpdateUserRequest represents a request to update user information
+type UpdateUserRequest struct {
+	Phone         *string `json:"phone,omitempty"`
+	EmailVerified *bool   `json:"email_verified,omitempty"`
+	IsActive      *bool   `json:"is_active,omitempty"`
+}
+
+// CreateProfileRequest represents a request to create a profile
+type CreateProfileRequest struct {
+	DisplayName       string                   `json:"display_name" binding:"required"`
+	AvatarURL         *string                  `json:"avatar_url,omitempty"`
+	Headline          *string                  `json:"headline,omitempty"`
+	Summary           *string                  `json:"summary,omitempty"`
+	Location          *string                  `json:"location,omitempty"`
+	Website           *string                  `json:"website,omitempty"`
+	Skills            []string                 `json:"skills,omitempty"`
+	Experience        []map[string]interface{} `json:"experience,omitempty"`
+	Education         []map[string]interface{} `json:"education,omitempty"`
+	Languages         []string                 `json:"languages,omitempty"`
+	PreferredLanguage *string                  `json:"preferred_language,omitempty"`
+}
+
+// SearchProfilesRequest represents a request to search profiles
+type SearchProfilesRequest struct {
+	Query    string   `json:"query,omitempty"`
+	Location string   `json:"location,omitempty"`
+	Skills   []string `json:"skills,omitempty"`
+	Limit    int      `json:"limit,omitempty"`
+	Offset   int      `json:"offset,omitempty"`
 }
 
 // LoginRequest represents a login request
@@ -92,16 +124,17 @@ type OAuthLoginRequest struct {
 
 // UpdateProfileRequest represents a request to update profile
 type UpdateProfileRequest struct {
-	DisplayName       *string      `json:"display_name,omitempty"`
-	Headline          *string      `json:"headline,omitempty"`
-	Summary           *string      `json:"summary,omitempty"`
-	Location          *string      `json:"location,omitempty"`
-	Website           *string      `json:"website,omitempty"`
-	Skills            []string     `json:"skills,omitempty"`
-	Experience        []Experience `json:"experience,omitempty"`
-	Education         []Education  `json:"education,omitempty"`
-	Languages         []string     `json:"languages,omitempty"`
-	PreferredLanguage *string      `json:"preferred_language,omitempty"`
+	DisplayName       *string       `json:"display_name,omitempty"`
+	AvatarURL         *string       `json:"avatar_url,omitempty"`
+	Headline          *string       `json:"headline,omitempty"`
+	Summary           *string       `json:"summary,omitempty"`
+	Location          *string       `json:"location,omitempty"`
+	Website           *string       `json:"website,omitempty"`
+	Skills            *[]string     `json:"skills,omitempty"`
+	Experience        *[]Experience `json:"experience,omitempty"`
+	Education         *[]Education  `json:"education,omitempty"`
+	Languages         *[]string     `json:"languages,omitempty"`
+	PreferredLanguage *string       `json:"preferred_language,omitempty"`
 }
 
 // ConnectionRequest represents a request to create a connection
