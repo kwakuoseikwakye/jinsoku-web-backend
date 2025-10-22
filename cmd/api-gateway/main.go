@@ -16,6 +16,7 @@ import (
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/logger"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/middleware"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/pubsub"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/feed"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/user"
 )
 
@@ -97,6 +98,10 @@ func main() {
 	chatService := chat.NewService(db, redisClient, natsClient, appLogger)
 	chatHandler := chat.NewHandler(chatService, appLogger)
 
+	// Initialize feed service
+	feedService := feed.NewService(db, redisClient, natsClient, appLogger)
+	feedHandler := feed.NewHandler(feedService, appLogger)
+
 	// Initialize Gin router
 	gin.SetMode(getEnv("GIN_MODE", "debug"))
 	router := gin.New()
@@ -126,6 +131,9 @@ func main() {
 
 		// Chat routes
 		chatHandler.RegisterRoutes(api)
+
+		// Feed routes
+		feedHandler.RegisterRoutes(api)
 
 		// TODO: Add other service routes
 		// etc.

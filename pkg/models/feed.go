@@ -42,20 +42,23 @@ type Comment struct {
 
 // CreatePostRequest represents a request to create a post
 type CreatePostRequest struct {
-	Content    string   `json:"content" binding:"required"`
-	MediaURLs  []string `json:"media_urls,omitempty"`
-	Visibility string   `json:"visibility,omitempty"`
+	UserID     uuid.UUID `json:"-"`
+	Content    string    `json:"content" binding:"required"`
+	MediaURLs  []string  `json:"media_urls,omitempty"`
+	Visibility string    `json:"visibility,omitempty"`
 }
 
 // UpdatePostRequest represents a request to update a post
 type UpdatePostRequest struct {
-	Content    string   `json:"content" binding:"required"`
-	MediaURLs  []string `json:"media_urls,omitempty"`
-	Visibility string   `json:"visibility,omitempty"`
+	Content    *string   `json:"content,omitempty"`
+	MediaURLs  *[]string `json:"media_urls,omitempty"`
+	Visibility *string   `json:"visibility,omitempty"`
 }
 
 // CreateCommentRequest represents a request to create a comment
 type CreateCommentRequest struct {
+	PostID   uuid.UUID  `json:"post_id" binding:"required"`
+	UserID   uuid.UUID  `json:"-"`
 	Content  string     `json:"content" binding:"required"`
 	ParentID *uuid.UUID `json:"parent_id,omitempty"`
 }
@@ -67,7 +70,17 @@ type UpdateCommentRequest struct {
 
 // AddPostReactionRequest represents a request to add a reaction to a post
 type AddPostReactionRequest struct {
-	ReactionType string `json:"reaction_type" binding:"required,oneof=like love insightful"`
+	PostID       uuid.UUID `json:"-"`
+	UserID       uuid.UUID `json:"-"`
+	ReactionType string    `json:"reaction_type" binding:"required,oneof=like love insightful"`
+}
+
+// SharePostRequest represents a request to share a post
+type SharePostRequest struct {
+	PostID     uuid.UUID `json:"-"`
+	UserID     uuid.UUID `json:"-"`
+	Content    string    `json:"content,omitempty"`
+	Visibility string    `json:"visibility,omitempty"`
 }
 
 // GetFeedRequest represents a request to get feed
