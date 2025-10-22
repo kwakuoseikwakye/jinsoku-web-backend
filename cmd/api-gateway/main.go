@@ -18,6 +18,7 @@ import (
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/common/pubsub"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/feed"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/media"
+	"github.com/jinsoku-architecture/jinsoku-backend/internal/notification"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/translation"
 	"github.com/jinsoku-architecture/jinsoku-backend/internal/user"
 )
@@ -121,6 +122,25 @@ func main() {
 	translationService := translation.NewService(db, redisClient, natsClient, appLogger, translationConfig)
 	translationHandler := translation.NewHandler(translationService, appLogger)
 
+	// Initialize notification service
+	notificationConfig := &notification.Config{
+		FCMAPIKey:      getEnv("FCM_API_KEY", ""),
+		FCMAPIURL:      getEnv("FCM_API_URL", "https://fcm.googleapis.com/fcm/send"),
+		APNsKeyID:      getEnv("APNS_KEY_ID", ""),
+		APNsTeamID:     getEnv("APNS_TEAM_ID", ""),
+		APNsBundleID:   getEnv("APNS_BUNDLE_ID", ""),
+		APNsPrivateKey: getEnv("APNS_PRIVATE_KEY", ""),
+		SendGridAPIKey: getEnv("SENDGRID_API_KEY", ""),
+		SendGridAPIURL: getEnv("SENDGRID_API_URL", "https://api.sendgrid.com/v3/mail/send"),
+		FromEmail:      getEnv("FROM_EMAIL", "noreply@jinsoku.com"),
+		FromName:       getEnv("FROM_NAME", "Jinsoku"),
+		BatchSize:      100,
+		RetryAttempts:  3,
+		RetryDelay:     5 * time.Second,
+	}
+	notificationService := notification.NewService(db, redisClient, natsClient, appLogger, notificationConfig)
+	notificationHandler := notification.NewHandler(notificationService, appLogger)
+
 	// Initialize Gin router
 	gin.SetMode(getEnv("GIN_MODE", "debug"))
 	router := gin.New()
@@ -159,6 +179,9 @@ func main() {
 
 		// Translation routes
 		translationHandler.RegisterRoutes(api)
+
+		// Notification routes
+		notificationHandler.RegisterRoutes(api)
 
 		// TODO: Add other service routes
 		// etc.

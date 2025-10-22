@@ -174,3 +174,73 @@ type ProfileResponse struct {
 	CreatedAt         time.Time    `json:"created_at"`
 	UpdatedAt         time.Time    `json:"updated_at"`
 }
+
+// Notification represents a notification
+type Notification struct {
+	ID        uuid.UUID              `json:"id" db:"id"`
+	UserID    uuid.UUID              `json:"user_id" db:"user_id"`
+	Type      string                 `json:"type" db:"type"`
+	Title     string                 `json:"title" db:"title"`
+	Content   string                 `json:"content" db:"content"`
+	Channel   string                 `json:"channel" db:"channel"` // push, email, in_app
+	Status    string                 `json:"status" db:"status"`   // unread, read, sent
+	Metadata  map[string]interface{} `json:"metadata,omitempty" db:"metadata"`
+	ReadAt    *time.Time             `json:"read_at,omitempty" db:"read_at"`
+	CreatedAt time.Time              `json:"created_at" db:"created_at"`
+}
+
+// PushNotificationRequest represents a request to send a push notification
+type PushNotificationRequest struct {
+	UserID  uuid.UUID              `json:"-"`
+	Type    string                 `json:"type" binding:"required"`
+	Title   string                 `json:"title" binding:"required"`
+	Content string                 `json:"content" binding:"required"`
+	Data    map[string]interface{} `json:"data,omitempty"`
+}
+
+// EmailNotificationRequest represents a request to send an email notification
+type EmailNotificationRequest struct {
+	UserID  uuid.UUID `json:"-"`
+	Type    string    `json:"type" binding:"required"`
+	ToEmail string    `json:"to_email" binding:"required,email"`
+	ToName  string    `json:"to_name" binding:"required"`
+	Subject string    `json:"subject" binding:"required"`
+	Body    string    `json:"body" binding:"required"`
+}
+
+// InAppNotificationRequest represents a request to create an in-app notification
+type InAppNotificationRequest struct {
+	UserID   uuid.UUID              `json:"-"`
+	Type     string                 `json:"type" binding:"required"`
+	Title    string                 `json:"title" binding:"required"`
+	Content  string                 `json:"content" binding:"required"`
+	Metadata map[string]interface{} `json:"metadata,omitempty"`
+}
+
+// EmailPreferences represents user's email notification preferences
+type EmailPreferences struct {
+	MessageNotifications    bool `json:"message_notifications" db:"message_notifications"`
+	CallNotifications       bool `json:"call_notifications" db:"call_notifications"`
+	ConnectionNotifications bool `json:"connection_notifications" db:"connection_notifications"`
+	PostNotifications       bool `json:"post_notifications" db:"post_notifications"`
+}
+
+// DeviceToken represents a device token for push notifications
+type DeviceToken struct {
+	ID        uuid.UUID `json:"id" db:"id"`
+	UserID    uuid.UUID `json:"user_id" db:"user_id"`
+	Token     string    `json:"token" db:"token"`
+	Platform  string    `json:"platform" db:"platform"` // android, ios
+	DeviceID  string    `json:"device_id" db:"device_id"`
+	CreatedAt time.Time `json:"created_at" db:"created_at"`
+	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
+}
+
+// DeviceTokenRequest represents a request to register a device token
+type DeviceTokenRequest struct {
+	ID       uuid.UUID `json:"-"`
+	UserID   uuid.UUID `json:"-"`
+	Token    string    `json:"token" binding:"required"`
+	Platform string    `json:"platform" binding:"required,oneof=android ios"`
+	DeviceID string    `json:"device_id" binding:"required"`
+}
